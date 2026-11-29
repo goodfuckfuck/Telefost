@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,12 +47,14 @@ jobs:
             exit 1
           fi
           ls -lh $APKS
+          echo "APK_PATH=$APKS" >> $GITHUB_ENV
 
       - name: Upload Full APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: telefost-full-universal-apk
           path: app/build/outputs/apk/**/*.apk
+          retention-days: 14
 
       - name: Upload Build Log on Failure
         if: failure()
@@ -57,3 +62,14 @@ jobs:
         with:
           name: telefost-build-log
           path: build.log
+
+      - name: Create GitHub Release with APK
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Telefost APK #${{ github.run_number }}
+          files: app/build/outputs/apk/**/*.apk
+          generate_release_notes: true
+          draft: false
+          prerelease: false
