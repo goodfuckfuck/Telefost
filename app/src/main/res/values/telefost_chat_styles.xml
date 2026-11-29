@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram-like message bubble rounding -->
+    <dimen name="tg_bubble_radius">12dp</dimen>
+    <dimen name="tg_avatar_size">54dp</dimen>
+    <dimen name="tg_avatar_size_chat">40dp</dimen>
+
+    <!-- Outgoing bubble -->
+    <color name="tg_bubble_out_bg">#EEFFDE</color>
+    <!-- Incoming bubble -->
+    <color name="tg_bubble_in_bg">#FFFFFF</color>
+
+    <!-- Status colors -->
+    <color name="tg_status_online">#3390EC</color>
+    <color name="tg_status_offline">#8E8E93</color>
+</resources>
