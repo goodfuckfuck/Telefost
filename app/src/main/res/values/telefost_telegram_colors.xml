@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram primary blue -->
+    <color name="tg_primary">#3390EC</color>
+    <color name="tg_primary_dark">#2B7FD9</color>
+    <color name="tg_message_out">#EEFFDE</color>
+    <color name="tg_message_out_dark">#766AC8</color>
+    <color name="tg_message_in">#FFFFFF</color>
+    <color name="tg_message_in_dark">#212121</color>
+    <color name="tg_background">#FFFFFF</color>
+    <color name="tg_background_dark">#212121</color>
+    <color name="tg_surface">#F4F4F5</color>
+    <color name="tg_chat_background">#E6EBEF</color>
+
+    <!-- Override Signal primary where possible -->
+    <color name="signal_button_primary">#3390EC</color>
+    <color name="login_top_background">#3390EC</color>
+    <color name="signal_accent_green">#3390EC</color>
+</resources>
