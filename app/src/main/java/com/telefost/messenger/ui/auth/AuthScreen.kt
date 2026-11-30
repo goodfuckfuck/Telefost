@@ -2,7 +2,6 @@ package com.telefost.messenger.ui.auth
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
@@ -67,7 +66,7 @@ object AuthScreen {
         }
 
         val phoneInput = EditText(activity).apply {
-            hint = "Введите любой номер телефона"
+            hint = "Введите номер (например +79991234567)"
             inputType = InputType.TYPE_CLASS_PHONE
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#64748B"))
@@ -75,7 +74,7 @@ object AuthScreen {
         }
 
         val getCodeBtn = Button(activity).apply {
-            text = "Получить код в мессенджере"
+            text = "Продолжить / Получить код"
         }
 
         val codeBox = TextView(activity).apply {
@@ -96,12 +95,12 @@ object AuthScreen {
         }
 
         val loginBtn = Button(activity).apply {
-            text = "Войти в мессенджер"
+            text = "Войти"
             visibility = View.GONE
         }
 
         val statusView = TextView(activity).apply {
-            text = "Введите любой номер — код появится прямо здесь"
+            text = "Введите номер и нажмите Продолжить"
             textSize = 14f
             setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, 24, 0, 0)
@@ -124,7 +123,7 @@ object AuthScreen {
                 val note = if (fromServer != null) {
                     "Код получен с сервера"
                 } else {
-                    "Сервер не ответил сразу — сгенерирован код в приложении"
+                    "Сервер не ответил — код сгенерирован в приложении"
                 }
 
                 mainHandler.post {
@@ -148,7 +147,7 @@ object AuthScreen {
                 return@setOnClickListener
             }
             loginBtn.isEnabled = false
-            statusView.text = "Входим в мессенджер..."
+            statusView.text = "Входим..."
 
             executor.execute {
                 val token = verifyCode(phone, entered, currentCode)
@@ -161,7 +160,7 @@ object AuthScreen {
                             .apply()
                         openMessengerHub(activity, phone, token)
                     } else {
-                        statusView.text = "Неверный код. Сверьте код выше."
+                        statusView.text = "Неверный код. Попробуйте ещё раз."
                     }
                 }
             }
@@ -203,11 +202,11 @@ object AuthScreen {
         }
 
         val peerInput = EditText(activity).apply {
-            hint = "Номер или имя собеседника (например +79990001122)"
+            hint = "Номер или имя собеседника"
             inputType = InputType.TYPE_CLASS_TEXT
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#64748B"))
-            setText(prefs.getString("last_peer", "Общий чат Telefost") ?: "Общий чат Telefost")
+            setText(prefs.getString("last_peer", "Общий чат") ?: "Общий чат")
         }
 
         val loadBtn = Button(activity).apply {
@@ -220,7 +219,6 @@ object AuthScreen {
             setTextColor(Color.parseColor("#E2E8F0"))
             setBackgroundColor(Color.parseColor("#1E293B"))
             setPadding(24, 24, 24, 24)
-            setPadding(24, 24, 24, 24)
         }
 
         val msgInput = EditText(activity).apply {
@@ -231,11 +229,11 @@ object AuthScreen {
         }
 
         val sendBtn = Button(activity).apply {
-            text = "Отправить сообщение"
+            text = "Отправить"
         }
 
         val logoutBtn = Button(activity).apply {
-            text = "Сменить номер / выйти"
+            text = "Выйти"
         }
 
         fun refreshMessages(peer: String) {
@@ -247,9 +245,7 @@ object AuthScreen {
                 val localArr = try { JSONArray(localRaw) } catch (_: Exception) { JSONArray() }
 
                 val lines = mutableListOf<String>()
-                if (serverMsgs.isNotEmpty()) {
-                    lines.addAll(serverMsgs)
-                }
+                lines.addAll(serverMsgs)
                 for (i in 0 until localArr.length()) {
                     val item = localArr.optJSONObject(i) ?: continue
                     val sender = item.optString("sender", myPhone)
@@ -259,7 +255,7 @@ object AuthScreen {
                 }
 
                 val display = if (lines.isEmpty()) {
-                    "Сообщений в чате «$peer» пока нет. Напишите первое сообщение ниже."
+                    "Сообщений пока нет."
                 } else {
                     lines.joinToString("\n\n")
                 }
@@ -268,12 +264,12 @@ object AuthScreen {
         }
 
         loadBtn.setOnClickListener {
-            val peer = peerInput.text.toString().trim().ifEmpty { "Общий чат Telefost" }
+            val peer = peerInput.text.toString().trim().ifEmpty { "Общий чат" }
             refreshMessages(peer)
         }
 
         sendBtn.setOnClickListener {
-            val peer = peerInput.text.toString().trim().ifEmpty { "Общий чат Telefost" }
+            val peer = peerInput.text.toString().trim().ifEmpty { "Общий чат" }
             val text = msgInput.text.toString().trim()
             if (text.isEmpty()) return@setOnClickListener
             sendBtn.isEnabled = false
@@ -303,8 +299,7 @@ object AuthScreen {
         root.addView(subHeader)
         root.addView(peerInput)
         root.addView(loadBtn)
-        val padView = View(activity).apply { minimumHeight = 20 }
-        root.addView(padView)
+        root.addView(View(activity).apply { minimumHeight = 16 })
         root.addView(chatBox)
         root.addView(msgInput)
         root.addView(sendBtn)
@@ -312,22 +307,19 @@ object AuthScreen {
         scroll.addView(root)
         activity.setContentView(scroll)
 
-        val initialPeer = peerInput.text.toString().trim().ifEmpty { "Общий чат Telefost" }
+        val initialPeer = peerInput.text.toString().trim().ifEmpty { "Общий чат" }
         refreshMessages(initialPeer)
     }
 
     private fun fetchMessagesFromServer(peer: String, token: String): List<String> {
         val encPeer = try { URLEncoder.encode(peer, "UTF-8") } catch (_: Exception) { peer }
-        val urls = listOf(
-            "$BASE_URL/api/messages?chat=$encPeer",
-            "$BASE_URL/messages?chat=$encPeer"
-        )
+        val urls = listOf("$BASE_URL/v1/messages?chat=$encPeer", "$BASE_URL/api/messages?chat=$encPeer")
         for (u in urls) {
             try {
                 val conn = (URL(u).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
-                    connectTimeout = 6000
-                    readTimeout = 6000
+                    connectTimeout = 8000
+                    readTimeout = 8000
                     setRequestProperty("Authorization", "Bearer $token")
                     setRequestProperty("Accept", "application/json")
                 }
@@ -346,23 +338,19 @@ object AuthScreen {
                     return out
                 }
                 conn.disconnect()
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
         return emptyList()
     }
 
     private fun sendMessageToServer(sender: String, peer: String, text: String, token: String) {
-        val urls = listOf(
-            "$BASE_URL/api/messages",
-            "$BASE_URL/messages"
-        )
+        val urls = listOf("$BASE_URL/v1/messages", "$BASE_URL/api/messages")
         for (u in urls) {
             try {
                 val conn = (URL(u).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 6000
-                    readTimeout = 6000
+                    connectTimeout = 8000
+                    readTimeout = 8000
                     doOutput = true
                     setRequestProperty("Authorization", "Bearer $token")
                     setRequestProperty("Content-Type", "application/json")
@@ -377,23 +365,18 @@ object AuthScreen {
                 val code = conn.responseCode
                 conn.disconnect()
                 if (code in 200..299) return
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
     }
 
     private fun requestCodeFromServer(phone: String): String? {
-        val urls = listOf(
-            "$BASE_URL/v1/verification/session",
-            "$BASE_URL/api/auth/request-code",
-            "$BASE_URL/auth/send-code"
-        )
+        val urls = listOf("$BASE_URL/v1/auth/request-code")
         for (urlStr in urls) {
             try {
                 val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 7000
-                    readTimeout = 7000
+                    connectTimeout = 10000
+                    readTimeout = 10000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("Accept", "application/json")
@@ -406,8 +389,7 @@ object AuthScreen {
                 conn.disconnect()
                 val parsed = extractCode(text)
                 if (parsed != null) return parsed
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
         return null
     }
@@ -417,7 +399,7 @@ object AuthScreen {
         if (trimmed.matches(Regex("\\d{4,8}"))) return trimmed
         return try {
             val obj = JSONObject(trimmed)
-            for (k in listOf("code", "debug_code", "otp", "verificationCode", "verification_code", "pin")) {
+            for (k in listOf("code", "debug_code", "otp", "verificationCode", "verification_code")) {
                 if (obj.has(k) && !obj.isNull(k)) {
                     val v = obj.optString(k, "").trim()
                     if (v.isNotEmpty()) return v
@@ -433,17 +415,13 @@ object AuthScreen {
     }
 
     private fun verifyCode(phone: String, code: String, expected: String?): String? {
-        val urls = listOf(
-            "$BASE_URL/v1/verification/code",
-            "$BASE_URL/api/auth/verify-code",
-            "$BASE_URL/auth/verify"
-        )
+        val urls = listOf("$BASE_URL/v1/auth/verify")
         for (urlStr in urls) {
             try {
                 val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 7000
-                    readTimeout = 7000
+                    connectTimeout = 10000
+                    readTimeout = 10000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("Accept", "application/json")
@@ -451,12 +429,18 @@ object AuthScreen {
                 val body = JSONObject().put("phone", phone).put("code", code).toString()
                 OutputStreamWriter(conn.outputStream).use { it.write(body) }
                 val respCode = conn.responseCode
+                val stream = if (respCode in 200..299) conn.inputStream else conn.errorStream
+                val text = stream?.let { BufferedReader(InputStreamReader(it)).use { r -> r.readText() } } ?: ""
                 conn.disconnect()
                 if (respCode in 200..299) {
+                    try {
+                        val obj = JSONObject(text)
+                        val token = obj.optString("token", obj.optString("access_token", ""))
+                        if (token.isNotEmpty()) return token
+                    } catch (_: Exception) {}
                     return "telefost_token_${phone.hashCode()}"
                 }
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
         return if (expected != null && code == expected) {
             "local_token_${phone.hashCode()}"
